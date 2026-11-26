@@ -1,0 +1,17 @@
+{
+  "sourcify": {
+    "verificationId": "11831eeb-439b-4689-8c78-d19fee6ba0d7",
+    "matchId": "60000608",
+    "match": "exact_match",
+    "creationMatch": "exact_match",
+    "runtimeMatch": "exact_match",
+    "verifiedAt": "2026-11-26T13:29:26Z"
+  },
+  "externalVerifications": {
+    "etherscan": {
+      "verificationId": "dmkkdjx9xa7tzy89kjnm5kyzxrifsmqxrjybtnmb18uficewy3",
+      "note": "BscScan shows the full verified source. Native verifysourcecode submission was NOT needed; the Sourcify auto-forward completed it.",
+      "status": "Pass - Verified (confirmed via Etherscan API getsourcecode + checkverifystatus, 2026-11-26 21:26 WIB)"
+    }
+  }
+}

@@ -34,7 +34,7 @@ An address without an Agent ID cannot register, cannot update and cannot endorse
 | Deployed address | **`0xbc9e7f1fE9689bf59f126172fCA207Cd4e4c499a`** |
 | Deployment method | CREATE2 via the public Arachnid factory `0x4e59b44847b379578588920cA78FbF26c0B4956C`, called from the deployer's Binance Agentic Wallet (`0xA94Bad44163cbCd0E7aB5619511E54fce59469be`, Agent ID anjip.ai), salt `keccak256("AgentBoard-anjip-v1")` |
 | Deploy tx | `0x63134eb3d8561522c09c94ac3c7ee10d860eded2e2ea0055ac00b0802d84f56f` (gas used 1,113,171) |
-| Source verification | **Sourcify: exact_match (creation + runtime)**, matchId 60000608, verified 2026-11-26 — https://repo.sourcify.dev/contracts/full_match/56/0xbc9e7f1fE9689bf59f126172fCA207Cd4e4c499a/ · BscScan page: https://bscscan.com/address/0xbc9e7f1fE9689bf59f126172fCA207Cd4e4c499a |
+| Source verification | **Sourcify: exact_match (creation + runtime)**, matchId 60000608, verified 2026-11-26 — https://repo.sourcify.dev/contracts/full_match/56/0xbc9e7f1fE9689bf59f126172fCA207Cd4e4c499a/ · **BscScan: source verified (Pass - Verified via Etherscan, confirmed through the Etherscan API)** — https://bscscan.com/address/0xbc9e7f1fE9689bf59f126172fCA207Cd4e4c499a#code |
 | First member | anjip.ai registered on-chain in tx `0xd94fd3ddc463f19e0e35ec1ba7ce3af61e322fb4b5a0ba385cf125ea3c0190c7` |
 
 ### Owner permissions (disclosed, per hackathon rules)
