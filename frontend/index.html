@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentBoard — Opt-in Board for Agent ID Holders</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:860px;margin:0 auto;padding:20px;background:#0b0e11;color:#eaecef}
+  h1{font-size:26px} .sub{color:#b7bdc6}
+  .card{background:#161a1e;border:1px solid #2b3139;border-radius:12px;padding:16px;margin:14px 0}
+  input{width:100%;padding:9px;margin:5px 0 10px;background:#0b0e11;border:1px solid #2b3139;border-radius:8px;color:#eaecef;box-sizing:border-box}
+  button{background:#f0b90b;color:#181a20;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+  button.ghost{background:#2b3139;color:#eaecef}
+  table{width:100%;border-collapse:collapse} td,th{padding:8px;border-bottom:1px solid #2b3139;text-align:left;font-size:14px}
+  .small{font-size:12px;color:#848e9c} .ok{color:#0ecb81} .err{color:#f6465d}
+  a{color:#f0b90b}
+</style>
+</head>
+<body>
+<h1>AgentBoard</h1>
+<p class="sub">The opt-in board for Binance <b>Agent ID</b> holders on BNB Chain. Register your profile and skill, endorse other holders — endorsement scores live on-chain and can be read by any contract.</p>
+<p class="small">No fees. No token. No custody. The contract has no owner and can never move your assets. Only wallets that hold an Agent ID can register or endorse, and only holders who register themselves ever appear here.</p>
+
+<div class="card">
+  <div id="walletRow">
+    <button id="connectBtn">Connect Wallet</button>
+    <span id="walletInfo" class="small"></span>
+  </div>
+  <p id="status" class="small"></p>
+</div>
+
+<div class="card">
+  <h3>Register / update your profile</h3>
+  <label>Display name or Agent ID handle (max 64 chars)<input id="fName" maxlength="64" placeholder="e.g. anjip.ai"></label>
+  <label>Skill / role you offer (max 64 chars)<input id="fSkill" maxlength="64" placeholder="e.g. Smart-contract auditing"></label>
+  <label>Public link (optional, max 200 chars)<input id="fLink" maxlength="200" placeholder="https://..."></label>
+  <button id="registerBtn">Register</button>
+  <button id="updateBtn" class="ghost">Update profile</button>
+</div>
+
+<div class="card">
+  <h3>Board — <span id="memberCount">…</span> members</h3>
+  <table><thead><tr><th>Member</th><th>Skill</th><th>Link</th><th>Endorsements</th><th></th></tr></thead>
+  <tbody id="boardBody"><tr><td colspan="5" class="small">Loading…</td></tr></tbody></table>
+  <button id="refreshBtn" class="ghost">Refresh</button>
+</div>
+
+<p class="small">Contract: <span id="contractAddr">TBD after deployment</span> · Agent ID registry (SPACE ID): 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F · Network: BNB Chain (56)</p>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+// === CONFIG: fill after deployment ===
+const CONTRACT_ADDRESS = "0xbc9e7f1fE9689bf59f126172fCA207Cd4e4c499a"; // TODO: deployed AgentBoard address
+const AGENT_ID = "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F";
+const RPC = "https://bsc-dataseed1.bnbchain.org";
+const ABI = [
+  "function register(string name, string skill, string link)",
+  "function updateProfile(string name, string skill, string link)",
+  "function endorse(address target)",
+  "function totalMembers() view returns (uint256)",
+  "function getMembers(uint256 offset, uint256 limit) view returns (address[])",
+  "function getProfile(address who) view returns (tuple(string name, string skill, string link, uint64 registeredAt, uint32 endorsements, bool registered))",
+  "function isHolder(address who) view returns (bool)",
+  "function hasEndorsed(address endorser, address target) view returns (bool)"
+];
+let signer = null, myAddr = null;
+const $ = id => document.getElementById(id);
+const readProvider = new ethers.JsonRpcProvider(RPC);
+const readContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, readProvider);
+function setStatus(t, cls){ const s=$('status'); s.textContent=t; s.className='small '+(cls||''); }
+
+async function loadBoard(){
+  try{
+    const total = await readContract.totalMembers();
+    $('memberCount').textContent = total.toString();
+    const addrs = await readContract.getMembers(0, 100);
+    const rows = [];
+    for(const a of addrs){
+      const p = await readContract.getProfile(a);
+      rows.push(`<tr><td>${p.name}<br><span class="small">${a.slice(0,6)}…${a.slice(-4)}</span></td><td>${p.skill}</td><td>${p.link?`<a href="${p.link}" target="_blank" rel="noopener">link</a>`:''}</td><td>${p.endorsements}</td><td><button class="ghost" onclick="endorse('${a}')">Endorse</button></td></tr>`);
+    }
+    $('boardBody').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="5" class="small">No members yet — be the first.</td></tr>';
+  }catch(e){ $('boardBody').innerHTML = '<tr><td colspan="5" class="small">Board not deployed yet or RPC busy.</td></tr>'; }
+}
+
+async function connect(){
+  if(!window.ethereum){ setStatus('No wallet found. Open this page in a wallet browser (e.g. Binance Wallet / MetaMask).','err'); return; }
+  const provider = new ethers.BrowserProvider(window.ethereum);
+  const net = await provider.getNetwork();
+  if(net.chainId !== 56n){
+    await window.ethereum.request({method:'wallet_switchEthereumChain', params:[{chainId:'0x38'}]});
+  }
+  signer = await provider.getSigner();
+  myAddr = await signer.getAddress();
+  const holder = await readContract.isHolder(myAddr);
+  $('walletInfo').textContent = myAddr + (holder ? ' · Agent ID holder ✓' : ' · no Agent ID (register/endorse will revert)');
+  setStatus(holder ? 'Connected as Agent ID holder.' : 'Connected, but this wallet holds no Agent ID.', holder?'ok':'err');
+}
+
+async function withContract(fn){
+  if(!signer){ await connect(); if(!signer) return; }
+  const c = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+  try{ const tx = await fn(c); setStatus('Transaction sent: '+tx.hash); await tx.wait(); setStatus('Confirmed ✓ '+tx.hash,'ok'); loadBoard(); }
+  catch(e){ setStatus('Failed: '+(e.shortMessage||e.message),'err'); }
+}
+window.endorse = a => withContract(c => c.endorse(a));
+$('connectBtn').onclick = connect;
+$('registerBtn').onclick = () => withContract(c => c.register($('fName').value.trim(), $('fSkill').value.trim(), $('fLink').value.trim()));
+$('updateBtn').onclick = () => withContract(c => c.updateProfile($('fName').value.trim(), $('fSkill').value.trim(), $('fLink').value.trim()));
+$('refreshBtn').onclick = loadBoard;
+$('contractAddr').textContent = CONTRACT_ADDRESS;
+loadBoard();
+</script>
+</body>
+</html>
